@@ -91,8 +91,18 @@ function buildReason(net: CircuitNet, anchor: Anchor): string {
   if (net.topology.groundedNoninverting) bits.push('同相端接地');
 
   const structure = bits.length ? bits.join('、') : '电路结构';
+
+  // 候选和学生的图有差别时，把差别说出来——不然三个候选的理由长得一模一样
+  const diff: string[] = [];
+  if (!net.missing.includes('feedback') && net.topology.feedback.length && seriesSimilarity(net.topology.feedback, anchor.topology.feedback) < 1) {
+    diff.push(`本节反馈是 ${anchor.topology.feedback.join(' + ')}`);
+  }
+  if (net.topology.inputSeries.length && seriesSimilarity(net.topology.inputSeries, anchor.topology.inputSeries) < 1) {
+    diff.push(`本节输入是 ${anchor.topology.inputSeries.join(' + ') || '同相端'}`);
+  }
+  const suffix = diff.length ? `（${diff.join('，')}）` : '';
   const page = anchor.page ? ` · P${anchor.page}` : '';
-  return `${structure} —— 对应「${anchor.title}」（第 ${anchor.chapter} 章 ${anchor.section}${page}）`;
+  return `${structure}${suffix} —— 对应「${anchor.title}」（第 ${anchor.chapter} 章 ${anchor.section}${page}）`;
 }
 
 export function matchAnchors(

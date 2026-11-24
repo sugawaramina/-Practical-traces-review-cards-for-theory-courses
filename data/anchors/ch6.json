@@ -1,0 +1,112 @@
+[
+  {
+    "id": "tb6-6.1.1",
+    "book": "童诗白《模拟电子技术基础》第6版",
+    "chapter": 6,
+    "section": "6.1.1",
+    "page": 256,
+    "title": "反相比例运算电路",
+    "formulas": ["u_O = -(R_f / R) u_I", "R_i = R"],
+    "topology": {
+      "hasOpamp": true,
+      "inputSeries": ["resistor"],
+      "feedback": ["resistor"],
+      "groundedNoninverting": true
+    },
+    "prereq": [],
+    "next": ["tb6-6.1.4"],
+    "plain": "输入电阻 R、反馈电阻 Rf，同相端经电阻接地。靠虚短虚断列节点电流方程，得到负的比例系数。输出电阻为零，输入电阻就是 R。",
+    "cardFront": "反相比例电路里，为什么同相端要经一个电阻接地，而不是直接接地？",
+    "cardBack": "**不是必须，但最好加。** 直接接地时，反相端为虚地（电位 0），两输入端对地电阻不等；接一个 R' = R ∥ Rf 可以让两端对地阻抗平衡，减小输入偏置电流引起的输出误差。\n\n- 关系式：$u_O=-\\frac{R_f}{R}u_I$\n- 输入电阻：$R_i=R$\n- 出处：§6.1.1 · P256 · 图 6.1.1",
+    "pitfalls": ["把虚短当成短路", "漏掉负号", "以为输入电阻等于 Rf"],
+    "falstadTemplate": "inverting-amp"
+  },
+  {
+    "id": "tb6-6.1.2",
+    "book": "童诗白《模拟电子技术基础》第6版",
+    "chapter": 6,
+    "section": "6.1.2",
+    "page": null,
+    "title": "同相比例运算电路",
+    "formulas": ["u_O = (1 + R_f / R_1) u_I"],
+    "topology": {
+      "hasOpamp": true,
+      "inputSeries": [],
+      "feedback": ["resistor"],
+      "groundedNoninverting": false
+    },
+    "prereq": ["tb6-6.1.1"],
+    "next": [],
+    "plain": "输入信号接同相端，反相端经 R1 接地、Rf 接输出。比例系数大于 1，输入电阻很大。",
+    "cardFront": "同相比例电路的放大倍数为什么永远大于 1，不可能小于 1？",
+    "cardBack": "因为输入直接加在同相端，$u_P=u_I$；虚短使 $u_N=u_I$，而 $u_N$ 是输出经 R1、Rf 分压得到的，所以 $u_O$ 必须大于 $u_I$ 才能分压出 $u_I$。\n\n- $u_O=(1+\\frac{R_f}{R_1})u_I$\n- 特例：Rf=0 或 R1→∞ 时 $u_O=u_I$，即电压跟随器\n- 出处：§6.1.2 · 页码待核对",
+    "pitfalls": ["和反相比例搞混", "不知道电压跟随器是它的特例"],
+    "falstadTemplate": "noninverting-amp"
+  },
+  {
+    "id": "tb6-6.1.3",
+    "book": "童诗白《模拟电子技术基础》第6版",
+    "chapter": 6,
+    "section": "6.1.3",
+    "page": 260,
+    "title": "加减运算电路",
+    "formulas": ["u_O = -( (R_f/R_1)u_{I1} + (R_f/R_2)u_{I2} )"],
+    "topology": {
+      "hasOpamp": true,
+      "inputSeries": ["resistor", "resistor"],
+      "feedback": ["resistor"],
+      "groundedNoninverting": true
+    },
+    "prereq": ["tb6-6.1.1"],
+    "next": [],
+    "plain": "多个输入分别经电阻接到反相端（或同相端），实现按比例求和或求差。反相输入时各路互不影响。",
+    "cardFront": "反相加法电路中，两个输入信号会互相影响吗？为什么？",
+    "cardBack": "**不会。** 反相端是虚地，电位恒为 0，每一路输入电流只由自己那一路的电压和电阻决定，互不串扰；总电流在反馈电阻上求和。\n\n- $u_O=-(\\frac{R_f}{R_1}u_{I1}+\\frac{R_f}{R_2}u_{I2})$\n- 出处：§6.1.3 · P260",
+    "pitfalls": ["以为各路会互相分压", "把加法电路和减法电路的接法搞混"],
+    "falstadTemplate": "summing-amp"
+  },
+  {
+    "id": "tb6-6.1.4",
+    "book": "童诗白《模拟电子技术基础》第6版",
+    "chapter": 6,
+    "section": "6.1.4",
+    "page": 265,
+    "title": "积分运算电路",
+    "formulas": ["u_O = -\\frac{1}{RC}\\int u_I\\,dt", "u_O(t) = -\\frac{1}{RC}\\int_{t_0}^{t} u_I\\,dt + u_O(t_0)"],
+    "topology": {
+      "hasOpamp": true,
+      "inputSeries": ["resistor"],
+      "feedback": ["capacitor"],
+      "groundedNoninverting": true
+    },
+    "prereq": ["tb6-6.1.1"],
+    "next": ["tb6-6.1.5"],
+    "plain": "反相比例电路的反馈电阻换成电容，就是积分器。输入电阻 R、反馈电容 C，输出是输入对时间的积分再取反。阶跃输入得到斜坡输出。",
+    "cardFront": "把反相比例电路的反馈电阻换成电容，输出会变成什么样？",
+    "cardBack": "**输出变成输入对时间的积分，并且反相。**\n\n| 结构 | 输入 R · 反馈 C |\n|---|---|\n| 关系 | $u_O=-\\frac{1}{RC}\\int u_I\\,dt$ |\n| 阶跃输入 | 输出是斜率固定的斜坡 |\n| 实用问题 | 低频增益过大 → 漂移饱和，所以常在 C 上并联电阻 Rf 限制 |\n\n- 出处：§6.1.4 · P265 · 图 6.1.16",
+    "pitfalls": ["漏负号", "把积分器和微分器的 R、C 位置弄反", "以为输出等于输入的积分而不取反"],
+    "falstadTemplate": "integrator"
+  },
+  {
+    "id": "tb6-6.1.5",
+    "book": "童诗白《模拟电子技术基础》第6版",
+    "chapter": 6,
+    "section": "6.1.5",
+    "page": 266,
+    "title": "微分运算电路",
+    "formulas": ["u_O = -RC\\frac{du_I}{dt}"],
+    "topology": {
+      "hasOpamp": true,
+      "inputSeries": ["capacitor"],
+      "feedback": ["resistor"],
+      "groundedNoninverting": true
+    },
+    "prereq": ["tb6-6.1.4"],
+    "next": [],
+    "plain": "输入电容、反馈电阻，和积分器正好 R、C 互换。输出与输入的变化率成正比。方波输入得到尖顶波。",
+    "cardFront": "为什么把积分器的 R 和 C 换个位置，输出就从积分变成微分？",
+    "cardBack": "**因为换位置后，电容从「反馈」变成了「输入耦合」。**\n\n- 积分器：$i=\\frac{u_I}{R}$，对 C 充电 → 输出是电流（即 $u_I$）的积分\n- 微分器：$i=C\\frac{du_I}{dt}$，电流流过 R → 输出是 $u_I$ 的微分\n\n- $u_O=-RC\\frac{du_I}{dt}$\n- 出处：§6.1.5 · P266 · 图 6.1.18",
+    "pitfalls": ["和积分器搞混", "以为只是元件换了个名字", "不知道实用微分电路要串联小电阻 R1 防振荡"],
+    "falstadTemplate": "differentiator"
+  }
+]
