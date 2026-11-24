@@ -26,7 +26,7 @@
     "book": "童诗白《模拟电子技术基础》第6版",
     "chapter": 6,
     "section": "6.1.2",
-    "page": null,
+    "page": 258,
     "title": "同相比例运算电路",
     "formulas": ["u_O = (1 + R_f / R_1) u_I"],
     "topology": {
