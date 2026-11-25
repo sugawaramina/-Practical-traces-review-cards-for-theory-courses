@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import type { CircuitNet } from '@/lib/types';
 
 export const runtime = 'nodejs';
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 /** 没配 key 时的演示样例：一个反馈支路空着的反相积分器 */
 const DEMO_NET: CircuitNet = {
@@ -25,31 +25,28 @@ const DEMO_NET: CircuitNet = {
   topology: { hasOpamp: true, inputSeries: ['resistor'], feedback: [], groundedNoninverting: true },
   missing: ['feedback'],
   confidence: 0.3,
-  notes: '演示样例：未配置 GEMINI_API_KEY，返回固定的"反馈支路空白"网表。',
+  notes: '演示样例：未配置 OPENAI_API_KEY，返回固定的"反馈支路空白"网表。',
 };
 
-const PROMPT = `你是模电课程的手绘电路识别器。输入是一张学生手绘的电路照片，可能很潦草。
+const PROMPT = `你是模电课程的手绘电路识别器。输入是一张学生手绘的电路照片，可能潦草、有涂改。
 
-只输出一个 JSON 对象，不要 markdown 代码块，不要任何解释文字。字段：
+只输出一个 JSON 对象，不要 markdown，不要解释。字段：
+{"components":[{"id":"R1","type":"resistor|capacitor|inductor|opamp|vsource|ground","value":null,"role":"input|feedback|load|bias|core|unknown"}],
+ "nodes":[{"id":"n_in","label":"uI"}],
+ "connections":[{"from":"n_in","to":"R1.1"}],
+ "opamp":{"id":"U1","inverting":"n_minus","noninverting":"gnd","output":"n_out"} 或 null,
+ "topology":{"hasOpamp":true,"inputSeries":["resistor"],"feedback":["capacitor"],"groundedNoninverting":true},
+ "missing":["feedback"|"ground"|"opamp"|"output"],
+ "confidence":0.0,
+ "notes":"一句中文"}
 
-{
-  "components": [{"id": "R1", "type": "resistor|capacitor|inductor|opamp|vsource|ground", "value": "10k" 或 null, "role": "input|feedback|load|bias|core|unknown"}],
-  "nodes": [{"id": "n_in", "label": "uI"}],
-  "connections": [{"from": "n_in", "to": "R1.1"}],
-  "opamp": {"id": "U1", "inverting": "n_minus", "noninverting": "gnd", "output": "n_out"} 或 null,
-  "topology": {"hasOpamp": true, "inputSeries": ["resistor"], "feedback": ["capacitor"], "groundedNoninverting": true},
-  "missing": ["feedback" | "ground" | "opamp" | "output"],
-  "confidence": 0.0 到 1.0,
-  "notes": "一句中文说明你看到什么、哪里不确定"
-}
-
-规则：
-1. value 认不出就写 null，绝对不要编造数值。
-2. 学生画到一半、那根线不存在时，把缺失部件写进 missing，不要替他把线补上。
-3. 反馈支路（从输出绕回反相端的那条）为空或中断时，missing 里要包含 "feedback"，且 topology.feedback 为空数组。
-4. topology 是给匹配用的结构摘要，必须和你给出的连线一致。
-5. confidence 要诚实：潦草、光线差、笔迹遮挡，都要扣分。
-6. 只描述电路，不要评价对错，不要给答案。`;
+最重要的规则（必须遵守）：
+1. 虚线、浅色笔、被方框/圈圈起来的元件，表示学生**还没决定**要不要接。一律视为**未连接**：不写进 connections，不写进 topology 对应数组，并在 missing 里记上它所在的位置（反馈位置→"feedback"），notes 写明"虚线/框内未确定"。
+2. 画到一半、线没接上、留白的地方，同样进 missing，**绝对不要替学生把线补上**。
+3. 认不出数值就写 null。绝对不编数值、不编元件。
+4. topology 必须与你给出的 connections 一致：feedback 只填真正连通的反馈元件。
+5. 只要有虚线、涂改、模糊、遮挡，confidence 不得超过 0.6。
+6. 只描述电路，不评价对错，不给答案。`;
 
 function extractJson(text: string): unknown {
   const trimmed = text.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
@@ -71,31 +68,32 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: { code: 'NO_IMAGE', message: '缺少 imageBase64' } }, { status: 400 });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) {
     return NextResponse.json(DEMO_NET);
   }
 
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-
+  const base = (process.env.OPENAI_BASE_URL || 'https://api.openai-next.com/v1').replace(/\/$/, '');
+  const model = process.env.VISION_MODEL || 'gpt-4.1-mini';
   const hintText = body.hint ? `\n\n学生在这张图旁边写了一句提示：「${body.hint}」` : '';
 
   try {
-    const res = await fetch(url, {
+    const res = await fetch(`${base}/chat/completions`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
-        contents: [
+        model,
+        temperature: 0.1,
+        max_tokens: 1200,
+        messages: [
           {
             role: 'user',
-            parts: [
-              { text: PROMPT + hintText },
-              { inline_data: { mime_type: 'image/jpeg', data: body.imageBase64 } },
+            content: [
+              { type: 'text', text: PROMPT + hintText },
+              { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${body.imageBase64}` } },
             ],
           },
         ],
-        generationConfig: { temperature: 0.1, response_mime_type: 'application/json' },
       }),
     });
 
@@ -108,7 +106,7 @@ export async function POST(req: Request) {
     }
 
     const data = await res.json();
-    const text: string | undefined = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    const text: string | undefined = data?.choices?.[0]?.message?.content;
     if (!text) {
       return NextResponse.json({ error: { code: 'EMPTY_RESPONSE', message: '模型没有返回内容' } }, { status: 502 });
     }
@@ -116,6 +114,11 @@ export async function POST(req: Request) {
     const parsed = extractJson(text) as CircuitNet;
     if (!parsed.topology || !Array.isArray(parsed.components)) {
       return NextResponse.json({ error: { code: 'BAD_SHAPE', message: '模型返回的结构不完整' } }, { status: 502 });
+    }
+
+    // 兜底：模型说反馈没定，但 topology 里还写了反馈元件，以 missing 为准
+    if (parsed.missing?.includes('feedback')) {
+      parsed.topology.feedback = [];
     }
     return NextResponse.json(parsed);
   } catch (err) {

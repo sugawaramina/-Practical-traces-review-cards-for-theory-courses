@@ -126,8 +126,9 @@ export function matchAnchors(
 
   return scored
     .filter((c) => c.score >= MIN_SCORE)
-    // 同分时取教材更靠后的一节：学生卡住的地方通常是他正在学的地方，而不是前置章节
+    // 先抹平亚百分之一的噪声（关键词分词的偶然重合不应该决定第一名），
+    // 再按教材页码靠后优先排序：学生卡住的地方通常是他正在学的，而不是前置章节
+    .map((c) => ({ ...c, score: Math.round(c.score * 100) / 100 }))
     .sort((a, b) => b.score - a.score || (b.anchor.page ?? 0) - (a.anchor.page ?? 0))
-    .slice(0, TOP_N)
-    .map((c) => ({ ...c, score: Math.round(c.score * 1000) / 1000 }));
+    .slice(0, TOP_N);
 }

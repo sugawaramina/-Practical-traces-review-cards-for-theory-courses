@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import anchors from '@/data/anchors/ch6.json';
 import MathText from '@/components/MathText';
+import { urlForTemplate } from '@/lib/falstad';
 import { loadPending, upsertCard } from '@/lib/store';
 import type { Anchor, Card, CircuitNet } from '@/lib/types';
 
@@ -20,6 +21,7 @@ export default function CardPage() {
   const [net, setNet] = useState<CircuitNet | null>(null);
 
   const anchor = (anchors as Anchor[]).find((a) => a.id === params.id);
+  const simUrl = anchor ? urlForTemplate(anchor.falstadTemplate) : null;
 
   useEffect(() => {
     const p = loadPending();
@@ -44,7 +46,7 @@ export default function CardPage() {
       front: anchor!.cardFront,
       back: anchor!.cardBack,
       sourcePage: anchor!.page,
-      falstadUrl: null,
+      falstadUrl: simUrl,
       state: known ? 'known' : 'learning',
       dueAt: known ? null : dueAfter(1),
       selfEval: known ? 'known' : 'unknown',
@@ -85,6 +87,17 @@ export default function CardPage() {
               {anchor.page ? ` · P${anchor.page}` : ''}
             </p>
             <MathText text={anchor.cardBack} className="mt-3 space-y-1 text-sm text-neutral-700" />
+
+            {simUrl && (
+              <a
+                href={simUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-4 inline-block rounded-lg border border-emerald-600 px-4 py-2 text-sm text-emerald-800"
+              >
+                在浏览器里跑一遍这个电路 ↗
+              </a>
+            )}
 
             {net && (
               <p className="mt-4 text-xs text-neutral-400">

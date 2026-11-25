@@ -1,0 +1,97 @@
+/**
+ * Falstad CircuitJS 链接生成。
+ *
+ * 关键事实（实测得出，不要凭猜改动）：
+ * 1. 分享链接用 `?cct=` 参数，内容**整体 percent-encode**，不需要压缩；
+ *    `ctz=` 那套压缩格式我们解不开，但也不需要解。
+ * 2. 这些模板来自用户在 CircuitJS 里真实导出的文本（"输出为文本"），
+ *    元件行字段顺序就是 CircuitJS 自己的 dump 格式：
+ *      r x1 y1 x2 y2 flags 阻值
+ *      c x1 y1 x2 y2 flags 容值 iv sr
+ *      a x1 y1 x2 y2 flags maxOut minOut gbw v0 v1 gain
+ *      v x1 y1 x2 y2 flags waveform maxV ...
+ *      g x1 y1 x2 y2 flags 0        地
+ *      w x1 y1 x2 y2 flags          导线
+ *   改模板时只动数值，不要动坐标和字段个数。
+ */
+
+const HEADER = '$ 1 0.000005 10.20027730826997 57 5 50 5e-11';
+
+const INTEGRATOR_LINES = [
+  HEADER,
+  'g 96 224 96 272 0 0',
+  'w 336 112 336 160 0',
+  'w 192 80 192 112 0',
+  'w 192 112 192 144 0',
+  'w 192 176 192 224 0',
+  'a 192 160 336 160 8 15 -15 1000000 0 0 100000',
+  'c 192 112 336 112 0 {{C}} 0 0.001',
+  'O 336 160 400 160 0 0',
+  'v 96 224 96 144 0 2 40 5 0 3.141592653589793 0.5',
+  'v 96 144 96 80 0 2 80 2 0 0 0.5',
+  'w 96 224 128 224 0',
+  'w 128 224 192 224 0',
+  'w 96 80 128 80 0',
+  'r 128 80 192 80 0 {{R}}',
+  'o 10 32 0 4098 10 0.00009765625 0 1 input',
+  'o 7 32 0 4098 11 0.00009765625 1 1 integral',
+];
+
+const DIFFERENTIATOR_LINES = [
+  HEADER,
+  'g 96 224 96 272 0 0',
+  'w 336 112 336 160 0',
+  'w 192 80 192 112 0',
+  'w 192 112 192 144 0',
+  'w 192 176 192 224 0',
+  'a 192 160 336 160 8 15 -15 1000000 0 0 100000',
+  'r 192 112 336 112 0 {{R}}',
+  'O 336 160 400 160 0 0',
+  'v 96 224 96 144 0 2 40 5 0 3.141592653589793 0.5',
+  'v 96 144 96 80 0 2 80 2 0 0 0.5',
+  'w 96 224 128 224 0',
+  'w 128 224 192 224 0',
+  'w 96 80 128 80 0',
+  'c 128 80 192 80 0 {{C}} 0 0.001',
+  'o 10 32 0 4098 10 0.00009765625 0 1 input',
+  'o 7 32 0 4098 11 0.00009765625 1 1 derivative',
+];
+
+export interface CircuitValues {
+  /** 欧姆 */
+  r: number;
+  /** 法拉 */
+  c: number;
+}
+
+const DEFAULT_VALUES: CircuitValues = { r: 1000, c: 5.8e-6 };
+
+function render(lines: string[], v: CircuitValues): string {
+  return lines
+    .map((line) => line.replace('{{R}}', String(v.r)).replace('{{C}}', String(v.c)))
+    .join('\n');
+}
+
+export function buildCctUrl(netlistText: string): string {
+  return `https://www.falstad.com/circuit/circuitjs.html?cct=${encodeURIComponent(netlistText)}`;
+}
+
+export function integratorUrl(v: CircuitValues = DEFAULT_VALUES): string {
+  return buildCctUrl(render(INTEGRATOR_LINES, v));
+}
+
+export function differentiatorUrl(v: CircuitValues = DEFAULT_VALUES): string {
+  return buildCctUrl(render(DIFFERENTIATOR_LINES, v));
+}
+
+/** 按锚点的 falstadTemplate 生成链接；没有对应模板就返回 null */
+export function urlForTemplate(template: string | null, v: CircuitValues = DEFAULT_VALUES): string | null {
+  switch (template) {
+    case 'integrator':
+      return integratorUrl(v);
+    case 'differentiator':
+      return differentiatorUrl(v);
+    default:
+      return null;
+  }
+}
