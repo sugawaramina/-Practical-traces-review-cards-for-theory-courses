@@ -94,8 +94,8 @@ function buildReason(net: CircuitNet, anchor: Anchor): string {
 
   // 候选和学生的图有差别时，把差别说出来——不然三个候选的理由长得一模一样
   const diff: string[] = [];
-  if (!net.missing.includes('feedback') && net.topology.feedback.length && seriesSimilarity(net.topology.feedback, anchor.topology.feedback) < 1) {
-    diff.push(`本节反馈是 ${anchor.topology.feedback.join(' + ')}`);
+  if (seriesSimilarity(net.topology.feedback, anchor.topology.feedback) < 1) {
+    diff.push(`本节反馈是 ${anchor.topology.feedback.join(' + ') || '空'}`);
   }
   if (net.topology.inputSeries.length && seriesSimilarity(net.topology.inputSeries, anchor.topology.inputSeries) < 1) {
     diff.push(`本节输入是 ${anchor.topology.inputSeries.join(' + ') || '同相端'}`);
