@@ -1,22 +1,95 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { loadCards } from '@/lib/store';
+import type { Card } from '@/lib/types';
+
 export default function Home() {
+  const [cards, setCards] = useState<Card[]>([]);
+
+  useEffect(() => {
+    setCards(loadCards());
+  }, []);
+
+  const due = cards.filter(
+    (c) => c.state === 'learning' && c.dueAt && new Date(c.dueAt) <= new Date(),
+  ).length;
+
   return (
-    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col justify-center gap-6 p-8">
-      <p className="text-sm tracking-widest text-neutral-500">PRACTICAL TRACES</p>
-      <h1 className="text-3xl font-semibold leading-snug">
-        画电路卡住的那一刻，
-        <br />
-        把它变成一张明天还会看的卡。
-      </h1>
-      <p className="text-neutral-600">
-        脚手架已就绪。T2 上传 / T3 识别 / T4 锚点 / T5 队列 按 TASKS/ 里的任务包并行开发。
-      </p>
-      <ol className="list-decimal space-y-1 pl-5 text-sm text-neutral-700">
-        <li>拍照 → 圈出卡点</li>
-        <li>识别电路 → 可表单修正</li>
-        <li>匹配 ≤3 个教材锚点</li>
-        <li>正面一句提问 / 背面讲解</li>
-        <li>自评 → 1 / 3 / 7 天后再问</li>
-      </ol>
+    <main className="mx-auto flex min-h-dvh max-w-xl flex-col gap-8 p-6">
+      <header className="pt-8">
+        <p className="text-xs tracking-[0.3em] text-neutral-400">PRACTICAL TRACES · 手迹卡</p>
+        <h1 className="mt-4 text-3xl font-semibold leading-snug">
+          画电路卡住的那一刻，
+          <br />
+          把它变成一张明天还会看的卡。
+        </h1>
+        <p className="mt-4 text-sm leading-relaxed text-neutral-600">
+          不用打字描述整道题。拍张照片，圈出你不确定的那根线，
+          它会告诉你这是童诗白第几章的哪个知识点 —— 然后给你一张卡。
+        </p>
+      </header>
+
+      <div className="flex flex-col gap-3">
+        <a
+          href="/capture"
+          className="rounded-xl bg-emerald-700 px-5 py-4 text-center text-sm font-medium text-white"
+        >
+          拍一张，圈出卡点
+        </a>
+        <a
+          href="/review"
+          className="rounded-xl border border-neutral-300 px-5 py-4 text-center text-sm text-neutral-700"
+        >
+          {due > 0 ? `今天有 ${due} 张要复习` : '看看复习队列'}
+        </a>
+      </div>
+
+      <section className="mt-4 space-y-5 border-t border-neutral-200 pt-6">
+        <h2 className="text-xs tracking-widest text-neutral-400">它是怎么做的</h2>
+
+        <div className="flex gap-4">
+          <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-neutral-900 text-xs text-white">
+            1
+          </span>
+          <div>
+            <p className="text-sm font-medium">拍下来，只圈那一处</p>
+            <p className="mt-1 text-xs leading-relaxed text-neutral-500">
+              圈住你不确定的那根线就行，不用描述整道题。可以再补一句话。
+            </p>
+          </div>
+        </div>
+
+        <div className="flex gap-4">
+          <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-neutral-900 text-xs text-white">
+            2
+          </span>
+          <div>
+            <p className="text-sm font-medium">它认出电路的结构</p>
+            <p className="mt-1 text-xs leading-relaxed text-neutral-500">
+              输入电阻、反馈电容、同相端接地 —— 认错的地方你可以直接改。
+              虚线、留白的地方它不会替你补。
+            </p>
+          </div>
+        </div>
+
+        <div className="flex gap-4">
+          <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-neutral-900 text-xs text-white">
+            3
+          </span>
+          <div>
+            <p className="text-sm font-medium">落到教材的某一节</p>
+            <p className="mt-1 text-xs leading-relaxed text-neutral-500">
+              最多三个候选，按"你现在大概学到哪"排序，并说明为什么是它。
+              翻面是讲解、公式、页码，还有一个能在浏览器里跑起来的电路。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <footer className="mt-auto pb-4 text-xs text-neutral-400">
+        锚点基于 童诗白《模拟电子技术基础》第 6 版 · 第 6 章
+      </footer>
     </main>
   );
 }

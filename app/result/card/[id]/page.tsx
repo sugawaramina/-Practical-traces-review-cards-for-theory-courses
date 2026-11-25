@@ -6,6 +6,7 @@ import anchors from '@/data/anchors/ch6.json';
 import MathText from '@/components/MathText';
 import { urlForTemplate } from '@/lib/falstad';
 import { loadPending, upsertCard } from '@/lib/store';
+import { loadCapture } from '@/lib/store';
 import type { Anchor, Card, CircuitNet } from '@/lib/types';
 
 function dueAfter(days: number) {
@@ -19,6 +20,8 @@ export default function CardPage() {
   const router = useRouter();
   const [flipped, setFlipped] = useState(false);
   const [net, setNet] = useState<CircuitNet | null>(null);
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [region, setRegion] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
 
   const anchor = (anchors as Anchor[]).find((a) => a.id === params.id);
   const simUrl = anchor ? urlForTemplate(anchor.falstadTemplate) : null;
@@ -26,6 +29,11 @@ export default function CardPage() {
   useEffect(() => {
     const p = loadPending();
     setNet(p?.net ?? null);
+    const cap = loadCapture();
+    if (cap) {
+      setPhoto(`data:image/jpeg;base64,${cap.imageBase64}`);
+      setRegion(cap.region ?? null);
+    }
   }, []);
 
   if (!anchor) {
@@ -68,6 +76,25 @@ export default function CardPage() {
 
       <div className="rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm">
         <p className="text-xs text-neutral-400">卡点</p>
+
+        {photo && (
+          <div className="relative mt-2 overflow-hidden rounded-xl bg-neutral-100">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={photo} alt="你的草稿" className="block max-h-56 w-full object-cover" />
+            {region && (
+              <div
+                className="pointer-events-none absolute border-2 border-emerald-400"
+                style={{
+                  left: `${region.x * 100}%`,
+                  top: `${region.y * 100}%`,
+                  width: `${region.w * 100}%`,
+                  height: `${region.h * 100}%`,
+                }}
+              />
+            )}
+          </div>
+        )}
+
         <h1 className="mt-2 text-lg font-medium leading-relaxed">{anchor.cardFront}</h1>
 
         {!flipped && (
