@@ -22,5 +22,10 @@ if not exist ".env.local" (
 echo 正在启动 http://127.0.0.1:3000 ...
 start "" http://127.0.0.1:3000
 
-node "C:\Users\wangz\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\pnpm\bin\pnpm.mjs" dev --port 3000
+rem 有生产构建就直接用（快），没有才走 dev
+if exist ".next\BUILD_ID" (
+  node "C:\Users\wangz\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\pnpm\bin\pnpm.mjs" start
+) else (
+  node "C:\Users\wangz\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\pnpm\bin\pnpm.mjs" dev --port 3000
+)
 pause
