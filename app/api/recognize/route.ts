@@ -46,7 +46,12 @@ const PROMPT = `你是模电课程的手绘电路识别器。输入是一张学�
 3. 认不出数值就写 null。绝对不编数值、不编元件。
 4. topology 必须与你给出的 connections 一致：feedback 只填真正连通的反馈元件。
 5. 只要有虚线、涂改、模糊、遮挡，confidence 不得超过 0.6。
-6. 只描述电路，不评价对错，不给答案。`;
+6. 只描述电路，不评价对错，不给答案。
+7. 如果照片过暗、过糊、离得太远，主要元件根本看不清，confidence 必须 ≤ 0.3，notes 第一句写「照片看不清，建议重拍」，**不要凭猜测把电路补全**。
+
+示例（反馈处是虚线框，这是最重要的一种情况）：
+学生在输出与反相端之间画了一个方框，框里并列写了 R 和 C，连线是虚线。此时 R 和 C 都属于"还没决定"，反馈支路算未连接：
+{"components":[{"id":"R","type":"resistor","value":null,"role":"input"},{"id":"U1","type":"opamp","value":null,"role":"core"}],"nodes":[{"id":"n_in","label":"uI"},{"id":"n_minus","label":"反相端"},{"id":"n_out","label":"uO"}],"connections":[{"from":"n_in","to":"R.1"},{"from":"R.2","to":"n_minus"},{"from":"n_minus","to":"U1.inverting"},{"from":"U1.output","to":"n_out"}],"opamp":{"id":"U1","inverting":"n_minus","noninverting":"gnd","output":"n_out"},"topology":{"hasOpamp":true,"inputSeries":["resistor"],"feedback":[],"groundedNoninverting":true},"missing":["feedback"],"confidence":0.4,"notes":"反馈处是虚线框，R 与 C 并列但未确定，未计入连接"}`;
 
 function extractJson(text: string): unknown {
   const trimmed = text.trim().replace(/^```(?:json)?/i, '').replace(/```$/, '').trim();
@@ -83,7 +88,7 @@ export async function POST(req: Request) {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
         model,
-        temperature: 0.1,
+        temperature: 0,
         max_tokens: 1200,
         messages: [
           {
