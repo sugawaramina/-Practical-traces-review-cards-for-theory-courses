@@ -39,6 +39,11 @@ const cases = [
     expectTop: 'tb6-6.1.1',
   },
   {
+    name: '四路输入加法 → §6.1.3 而不是反相比例',
+    input: net({ topology: { hasOpamp: true, inputSeries: ['resistor', 'resistor', 'resistor', 'resistor'], feedback: ['resistor'], groundedNoninverting: true } }),
+    expectTop: 'tb6-6.1.3',
+  },
+  {
     name: '跟运放无关的电路 → 不许瞎给',
     input: net({ topology: { hasOpamp: false, inputSeries: ['resistor'], feedback: ['capacitor'], groundedNoninverting: false }, opamp: null }),
     expectEmpty: true,

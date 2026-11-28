@@ -36,13 +36,15 @@ function jaccard(a: string[], b: string[]): number {
   return inter / (setA.size + setB.size - inter);
 }
 
-/** 两个元件类型数组的相似度：完全一致 1，部分重合按最长匹配比例 */
+/** 两个元件类型数组的相似度：完全一致 1，部分重合按最短匹配比例 */
 function seriesSimilarity(a: string[], b: string[]): number {
   if (!a.length && !b.length) return 1;
   if (!a.length || !b.length) return 0;
+  const setA = new Set(a);
   const setB = new Set(b);
-  const hit = a.filter((x) => setB.has(x)).length;
-  return hit / Math.max(a.length, b.length);
+  // 取两边的交集大小：4 个输入电阻和 1 个输入电阻不能算"完全一致"
+  const inter = Math.min(a.filter((x) => setB.has(x)).length, b.filter((x) => setA.has(x)).length);
+  return inter / Math.max(a.length, b.length);
 }
 
 function topologySimilarity(net: CircuitNet, anchor: Anchor): number {
@@ -50,7 +52,10 @@ function topologySimilarity(net: CircuitNet, anchor: Anchor): number {
   const at = anchor.topology;
   let score = 0;
 
-  score += 0.25 * seriesSimilarity(t.inputSeries, at.inputSeries);
+  // 输入支路比的是"几路输入"这个语义，不是精确条数：
+  // 学生画了四路加法，教材那节写的是两路，仍然是同一节。
+  const bothMulti = t.inputSeries.length >= 2 && at.inputSeries.length >= 2;
+  score += 0.25 * (bothMulti ? 1 : seriesSimilarity(t.inputSeries, at.inputSeries));
 
   // 学生反馈支路空白时，没法比元件类型；改为奖励"锚点里确实有反馈元件"，
   // 因为那正是他缺的那根线。
