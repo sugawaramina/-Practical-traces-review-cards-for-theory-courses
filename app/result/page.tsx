@@ -21,6 +21,13 @@ export default function ResultPage() {
   const [loading, setLoading] = useState(true);
   const [matching, setMatching] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    if (!loading) return;
+    const id = setInterval(() => setTick((t) => t + 1), 3000);
+    return () => clearInterval(id);
+  }, [loading]);
 
   const imageUrl = useMemo(
     () => (payload ? `data:image/jpeg;base64,${payload.imageBase64}` : null),
@@ -79,7 +86,25 @@ export default function ResultPage() {
   }
 
   if (loading) {
-    return <main className="mx-auto flex min-h-dvh max-w-2xl items-center justify-center p-6 text-neutral-500">正在识别电路…</main>;
+    const hints = [
+      '正在读你画的线…',
+      '正在确认哪几根线是连上的…',
+      '正在比对教材里的电路结构…',
+      '快了，模型在逐条核对连接…',
+    ];
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-2xl flex-col items-center justify-center gap-5 p-6">
+        {imageUrl && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={imageUrl} alt="你上传的电路" className="max-h-56 w-auto rounded-2xl opacity-95" />
+        )}
+        <div className="flex items-center gap-3">
+          <span className="h-4 w-4 animate-spin rounded-full border-2 border-emerald-700 border-t-transparent" />
+          <span className="text-sm text-neutral-600">{hints[tick % hints.length]}</span>
+        </div>
+        {tick >= 3 && <p className="text-xs text-neutral-400">已经等了约 {tick * 3} 秒，第一次识别会慢一些</p>}
+      </main>
+    );
   }
 
   return (
