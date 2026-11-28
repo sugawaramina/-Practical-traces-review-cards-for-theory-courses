@@ -1,15 +1,41 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { loadCards } from '@/lib/store';
+import { useRouter } from 'next/navigation';
+import { loadCards, saveCapture } from '@/lib/store';
 import type { Card } from '@/lib/types';
 
 export default function Home() {
+  const router = useRouter();
   const [cards, setCards] = useState<Card[]>([]);
+  const [sampling, setSampling] = useState(false);
 
   useEffect(() => {
     setCards(loadCards());
   }, []);
+
+  async function trySample() {
+    setSampling(true);
+    try {
+      const res = await fetch('/sample.jpg');
+      const blob = await res.blob();
+      const dataUrl: string = await new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(String(fr.result));
+        fr.onerror = reject;
+        fr.readAsDataURL(blob);
+      });
+      saveCapture({
+        imageBase64: dataUrl.split(',')[1] ?? '',
+        region: null,
+        hint: '这里不知道该接什么',
+        createdAt: new Date().toISOString(),
+      });
+      router.push('/result');
+    } catch {
+      setSampling(false);
+    }
+  }
 
   const due = cards.filter(
     (c) => c.state === 'learning' && c.dueAt && new Date(c.dueAt) <= new Date(),
@@ -43,6 +69,13 @@ export default function Home() {
         >
           {due > 0 ? `今天有 ${due} 张要复习` : '看看复习队列'}
         </a>
+        <button
+          onClick={trySample}
+          disabled={sampling}
+          className="text-center text-xs text-neutral-500 underline underline-offset-4 disabled:opacity-50"
+        >
+          {sampling ? '正在准备示例…' : '没有手绘照片？用一张示例草稿试试 →'}
+        </button>
       </div>
 
       <section className="mt-4 space-y-5 border-t border-neutral-200 pt-6">
