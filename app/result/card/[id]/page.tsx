@@ -80,7 +80,7 @@ export default function CardPage() {
         {photo && (
           <div className="relative mt-2 overflow-hidden rounded-xl bg-neutral-100">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photo} alt="你的草稿" className="block max-h-56 w-full object-cover" />
+            <img src={photo} alt="你的草稿" className="block w-full" />
             {region && (
               <div
                 className="pointer-events-none absolute border-2 border-emerald-400"
