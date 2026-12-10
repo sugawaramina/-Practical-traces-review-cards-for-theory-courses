@@ -29,6 +29,9 @@ jobs:
       - name: Test matcher
         run: node scripts/test-match.mjs
 
+      - name: Validate cards
+        run: node scripts/check-cards.mjs
+
       - name: Build
         run: pnpm build
         env:
