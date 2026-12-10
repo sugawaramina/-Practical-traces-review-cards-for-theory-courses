@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import anchors from '@/data/anchors/ch6.json';
 import MathText from '@/components/MathText';
-import { urlForTemplate } from '@/lib/falstad';
+import { extractValues, urlForTemplate } from '@/lib/falstad';
 import { loadPending, upsertCard } from '@/lib/store';
 import { loadCapture } from '@/lib/store';
 import type { Anchor, Card, CircuitNet } from '@/lib/types';
@@ -24,7 +24,16 @@ export default function CardPage() {
   const [region, setRegion] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
 
   const anchor = (anchors as Anchor[]).find((a) => a.id === params.id);
-  const simUrl = anchor ? urlForTemplate(anchor.falstadTemplate) : null;
+
+  // 参考电路：优先用学生图里标出的 R、C 数值，没有就用示例值
+  const extracted = extractValues(net);
+  const usingDefaults = extracted.r === null || extracted.c === null;
+  const simUrl = anchor
+    ? urlForTemplate(anchor.falstadTemplate, {
+        r: extracted.r ?? 1000,
+        c: extracted.c ?? 5.8e-6,
+      })
+    : null;
 
   useEffect(() => {
     const p = loadPending();
@@ -116,14 +125,22 @@ export default function CardPage() {
             <MathText text={anchor.cardBack} className="mt-3 space-y-1 text-sm text-neutral-700" />
 
             {simUrl && (
-              <a
-                href={simUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-4 inline-block rounded-lg border border-emerald-600 px-4 py-2 text-sm text-emerald-800"
-              >
-                在浏览器里跑一遍这个电路 ↗
-              </a>
+              <div className="mt-4">
+                <a
+                  href={simUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-block rounded-lg border border-emerald-600 px-4 py-2 text-sm text-emerald-800"
+                >
+                  看看接上之后会怎样 ↗
+                </a>
+                <p className="mt-2 text-xs leading-relaxed text-neutral-400">
+                  这是 §{anchor.section} 的标准电路（参考版本）。
+                  {usingDefaults
+                    ? '你的草稿里没标数值，参数用示例值 1kΩ / 5.8μF。'
+                    : '参数取自你草稿里标注的数值。'}
+                </p>
+              </div>
             )}
 
             {net && (

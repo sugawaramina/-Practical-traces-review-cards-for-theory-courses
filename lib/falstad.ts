@@ -95,3 +95,49 @@ export function urlForTemplate(template: string | null, v: CircuitValues = DEFAU
       return null;
   }
 }
+
+const PRE: Record<string, number> = {
+  p: 1e-12,
+  n: 1e-9,
+  u: 1e-6,
+  µ: 1e-6,
+  m: 1e-3,
+  k: 1e3,
+  K: 1e3,
+  M: 1e6,
+  G: 1e9,
+};
+
+/** 把 "10k" / "0.1uF" / "5.8μF" / "1kΩ" 这类写法解析成数值，解析不出返回 null */
+export function parseComponentValue(raw: string | null | undefined): number | null {
+  if (!raw) return null;
+  const s = String(raw)
+    .trim()
+    // 希腊字母 μ (U+03BC) 与微符号 µ (U+00B5) 是两个字符，统一成后者
+    .replace(/μ/g, 'µ')
+    .replace(/[ΩΩFf]$/, '')
+    .replace(/\s+/g, '');
+  const m = s.match(/^([0-9]*\.?[0-9]+)([pnumkKMGµ]?)/);
+  if (!m) return null;
+  const num = Number(m[1]);
+  if (!Number.isFinite(num) || num <= 0) return null;
+  const mult = m[2] ? PRE[m[2]] ?? 1 : 1;
+  const v = num * mult;
+  return Number.isFinite(v) && v > 0 ? v : null;
+}
+
+export interface ExtractedValues {
+  r: number | null;
+  c: number | null;
+}
+
+/** 从识别结果里取电阻、电容的值；多数手绘没有标数值，这时返回 null */
+export function extractValues(net: { components?: Array<{ type: string; value: string | null }> } | null): ExtractedValues {
+  if (!net?.components) return { r: null, c: null };
+  const r = net.components.find((x) => x.type === 'resistor' && x.value);
+  const c = net.components.find((x) => x.type === 'capacitor' && x.value);
+  return {
+    r: parseComponentValue(r?.value ?? null),
+    c: parseComponentValue(c?.value ?? null),
+  };
+}
