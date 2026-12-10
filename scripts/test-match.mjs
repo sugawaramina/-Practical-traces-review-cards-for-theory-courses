@@ -44,6 +44,16 @@ const cases = [
     expectTop: 'tb6-6.1.3',
   },
   {
+    name: '学生图上写了"积分电路" → 在反馈空白时把积分顶到第一，且分数高于反相比例',
+    input: net({
+      topology: { hasOpamp: true, inputSeries: ['resistor'], feedback: [], groundedNoninverting: true },
+      missing: ['feedback'],
+      notes: '反馈处是虚线框，C 与 R 并列但未确定，未计入连接；图上标注：积分电路',
+    }),
+    expectTop: 'tb6-6.1.4',
+    expectStrict: true,
+  },
+  {
     name: '跟运放无关的电路 → 不许瞎给',
     input: net({ topology: { hasOpamp: false, inputSeries: ['resistor'], feedback: ['capacitor'], groundedNoninverting: false }, opamp: null }),
     expectEmpty: true,
@@ -57,7 +67,9 @@ for (const c of cases) {
   const okEmpty = c.expectEmpty ? got.length === 0 : true;
   const okTop = c.expectTop ? top?.anchor.id === c.expectTop : true;
   const okReason = c.expectReasonIncludes ? (top?.reason ?? '').includes(c.expectReasonIncludes) : true;
-  const pass = okEmpty && okTop && okReason;
+  // expectStrict: 第一名必须严格高于第二名（用于验证"学生标注"这类额外证据真的起作用）
+  const okStrict = c.expectStrict ? got.length > 1 && got[0].score > got[1].score : true;
+  const pass = okEmpty && okTop && okReason && okStrict;
   if (!pass) failed++;
   console.log(`${pass ? 'PASS' : 'FAIL'}  ${c.name}`);
   if (!pass) {

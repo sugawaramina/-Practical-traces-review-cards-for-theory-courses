@@ -16,6 +16,15 @@ const STOP_BIGRAMS = new Set([
 const TOP_N = 3;
 const MIN_SCORE = 0.35;
 
+/** 学生自己在图上写了电路名称（如"积分电路"），这是很强的证据，单独加分 */
+function studentLabelBoost(net: CircuitNet, anchor: Anchor): number {
+  const m = /图上标注[：:]\s*([^\s，。；;]+)/.exec(net.notes ?? '');
+  if (!m) return 0;
+  const label = m[1];
+  const head = label.slice(0, 2);
+  return head.length >= 2 && anchor.title.startsWith(head) ? 0.08 : 0;
+}
+
 function tokens(text: string): string[] {
   const out: string[] = [];
   for (const w of text.toLowerCase().match(/[a-z][a-z0-9.]*|\d+[a-z]*/g) ?? []) out.push(w);
@@ -125,7 +134,8 @@ export function matchAnchors(
       const score =
         0.65 * topologySimilarity(net, anchor) +
         0.25 * keywordSimilarity(net, anchor, hint) +
-        0.10 * prerequisitesWeight(anchor.id, prereqIds, level);
+        0.10 * prerequisitesWeight(anchor.id, prereqIds, level) +
+        studentLabelBoost(net, anchor);
       return { anchor, score, reason: buildReason(net, anchor) };
     });
 

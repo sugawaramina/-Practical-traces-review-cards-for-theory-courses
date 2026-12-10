@@ -136,8 +136,14 @@ export function extractValues(net: { components?: Array<{ type: string; value: s
   if (!net?.components) return { r: null, c: null };
   const r = net.components.find((x) => x.type === 'resistor' && x.value);
   const c = net.components.find((x) => x.type === 'capacitor' && x.value);
-  return {
-    r: parseComponentValue(r?.value ?? null),
-    c: parseComponentValue(c?.value ?? null),
-  };
+
+  const rv = parseComponentValue(r?.value ?? null);
+  const cv = parseComponentValue(c?.value ?? null);
+
+  // 合理区间校验：模型偶尔会编出"1f"这种值，直接拿去做电路会跑不出波形。
+  // 超出范围一律当作没标，退回示例值。
+  const rOk = rv !== null && rv >= 1 && rv <= 1e7;
+  const cOk = cv !== null && cv >= 1e-12 && cv <= 1e-3;
+
+  return { r: rOk ? rv : null, c: cOk ? cv : null };
 }
