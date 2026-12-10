@@ -10,3 +10,6 @@ dist/
 *.log
 .DS_Store
 Thumbs.db
+
+# 识别结果本地缓存（路演兜底，不进仓库）
+.cache/

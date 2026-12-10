@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import type { CircuitNet } from '@/lib/types';
+import { cacheKeyOf, readCache, writeCache } from '@/lib/recognize-cache';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -91,6 +92,7 @@ export async function POST(req: Request) {
   const base = (process.env.OPENAI_BASE_URL || 'https://api.openai-next.com/v1').replace(/\/$/, '');
   const model = process.env.VISION_MODEL || 'gpt-4.1-mini';
   const hintText = body.hint ? `\n\n学生在这张图旁边写了一句提示：「${body.hint}」` : '';
+  const cacheKey = cacheKeyOf(body.imageBase64, model);
 
   try {
     const res = await fetch(`${base}/chat/completions`, {
@@ -114,6 +116,14 @@ export async function POST(req: Request) {
 
     if (!res.ok) {
       const detail = await res.text();
+      // 模型不可用时回落到本地缓存：同一张图成功识别过，就能继续演示
+      const cached = readCache(cacheKey);
+      if (cached) {
+        return NextResponse.json({
+          ...cached,
+          notes: `${cached.notes ?? ''}（模型接口暂不可用，本结果来自本地缓存）`.trim(),
+        });
+      }
       return NextResponse.json(
         { error: { code: 'MODEL_HTTP_' + res.status, message: detail.slice(0, 400) } },
         { status: 502 },
@@ -135,8 +145,16 @@ export async function POST(req: Request) {
     if (parsed.missing?.includes('feedback')) {
       parsed.topology.feedback = [];
     }
+    writeCache(cacheKey, parsed);
     return NextResponse.json(parsed);
   } catch (err) {
+    const cached = readCache(cacheKey);
+    if (cached) {
+      return NextResponse.json({
+        ...cached,
+        notes: `${cached.notes ?? ''}（模型接口暂不可用，本结果来自本地缓存）`.trim(),
+      });
+    }
     const message = err instanceof Error ? err.message : '未知错误';
     return NextResponse.json({ error: { code: 'RECOGNIZE_FAILED', message } }, { status: 502 });
   }
